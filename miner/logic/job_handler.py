@@ -34,6 +34,7 @@ from miner.utils import download_flux_unet
 
 logger = get_logger(__name__)
 
+
 #
 @dataclass
 class DockerEnvironmentDiffusion:
@@ -99,7 +100,7 @@ def _load_and_modify_config(
     elif isinstance(dataset_type, GrpoDatasetType):
         filename, reward_funcs_names = create_reward_funcs_file(
             [reward_function.reward_func for reward_function in dataset_type.reward_functions], task_id
-            )
+        )
         config["trl"]["reward_funcs"] = [f"{filename}.{func_name}" for func_name in reward_funcs_names]
         config["trl"]["reward_weights"] = [reward_function.reward_weight for reward_function in dataset_type.reward_functions]
 
@@ -159,13 +160,7 @@ def _load_and_modify_config_diffusion(job: DiffusionJob) -> dict:
     return config
 
 
-def create_job_diffusion(
-    job_id: str,
-    model: str,
-    dataset_zip: str,
-    model_type: ImageModelType,
-    expected_repo_name: str | None
-):
+def create_job_diffusion(job_id: str, model: str, dataset_zip: str, model_type: ImageModelType, expected_repo_name: str | None):
     return DiffusionJob(
         job_id=job_id,
         model=model,
@@ -211,8 +206,7 @@ def start_tuning_container_diffusion(job: DiffusionJob):
     prepare_dataset(
         training_images_zip_path=job.dataset_zip,
         training_images_repeat=(
-            cst.DIFFUSION_SDXL_REPEATS if job.model_type == ImageModelType.SDXL
-            else cst.DIFFUSION_FLUX_REPEATS
+            cst.DIFFUSION_SDXL_REPEATS if job.model_type == ImageModelType.SDXL else cst.DIFFUSION_FLUX_REPEATS
         ),
         instance_prompt=cst.DIFFUSION_DEFAULT_INSTANCE_PROMPT,
         class_prompt=cst.DIFFUSION_DEFAULT_CLASS_PROMPT,
@@ -243,7 +237,7 @@ def start_tuning_container_diffusion(job: DiffusionJob):
         }
 
         if job.model_type == ImageModelType.FLUX:
-            volume_bindings[os.path.dirname(flux_unet_path)] =  {
+            volume_bindings[os.path.dirname(flux_unet_path)] = {
                 "bind": cst.CONTAINER_FLUX_PATH,
                 "mode": "rw",
             }
@@ -320,7 +314,7 @@ def _adapt_columns_for_dpo_dataset(dataset_path: str, dataset_type: DpoDatasetTy
         dataset_type: DpoDatasetType with field mappings
         apply_formatting: If True, apply formatting templates to the content
     """
-    with open(dataset_path, 'r') as f:
+    with open(dataset_path, "r") as f:
         data = json.load(f)
     df = pd.DataFrame(data)
 
@@ -328,7 +322,7 @@ def _adapt_columns_for_dpo_dataset(dataset_path: str, dataset_type: DpoDatasetTy
         dataset_type.field_prompt: cst.DPO_DEFAULT_FIELD_PROMPT,
         dataset_type.field_system: cst.DPO_DEFAULT_FIELD_SYSTEM,
         dataset_type.field_chosen: cst.DPO_DEFAULT_FIELD_CHOSEN,
-        dataset_type.field_rejected: cst.DPO_DEFAULT_FIELD_REJECTED
+        dataset_type.field_rejected: cst.DPO_DEFAULT_FIELD_REJECTED,
     }
     df = df.rename(columns=column_mapping)
 
@@ -343,8 +337,8 @@ def _adapt_columns_for_dpo_dataset(dataset_path: str, dataset_type: DpoDatasetTy
             format_str = dataset_type.rejected_format
             df[cst.DPO_DEFAULT_FIELD_REJECTED] = df.apply(lambda row: _dpo_format_rejected(row, format_str), axis=1)
 
-    output_data = df.to_dict(orient='records')
-    with open(dataset_path, 'w') as f:
+    output_data = df.to_dict(orient="records")
+    with open(dataset_path, "w") as f:
         json.dump(output_data, f, indent=2)
 
 
@@ -356,13 +350,14 @@ def _adapt_columns_for_grpo_dataset(dataset_path: str, dataset_type: GrpoDataset
         dataset_path: Path to the JSON dataset file
         dataset_type: GrpoDatasetType with field mappings
     """
-    with open(dataset_path, 'r') as f:
+    with open(dataset_path, "r") as f:
         data = json.load(f)
     df = pd.DataFrame(data)
     df = df.rename(columns={dataset_type.field_prompt: cst.GRPO_DEFAULT_FIELD_PROMPT})
-    output_data = df.to_dict(orient='records')
-    with open(dataset_path, 'w') as f:
+    output_data = df.to_dict(orient="records")
+    with open(dataset_path, "w") as f:
         json.dump(output_data, f, indent=2)
+
 
 def _create_docker_entrypoint(job):
     setup_commands = """
@@ -396,6 +391,7 @@ def _create_docker_entrypoint(job):
     """
 
     return setup_commands + " && \\" + training_command
+
 
 def _adapt_columns_for_dataset(job: TextJob):
     """
@@ -476,7 +472,7 @@ def start_tuning_container(job: TextJob):
             device_requests=[docker.types.DeviceRequest(count=1, capabilities=[["gpu"]])],
             detach=True,
             tty=True,
-            command=["/bin/bash", "-c", docker_entrypoint]
+            command=["/bin/bash", "-c", docker_entrypoint],
         )
 
         last_logs = stream_logs(container)
